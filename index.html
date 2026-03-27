@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LSPD Laws | The Fun Roleplay</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #D4AF37; --gold-dark: #B8860B; --bg: #F8F9FA; --white: #FFFFFF; --text: #1F2937; --border: #E5E7EB; }
+        body { font-family: 'Kanit', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; }
+        header { background: var(--white); padding: 45px 20px; text-align: center; border-bottom: 6px solid var(--gold); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .logo-img { width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.3)); }
+        header h1 { margin: 10px 0 0; font-size: 2.2rem; letter-spacing: 2px; }
+        header h1 span { color: var(--gold); }
+        .container { max-width: 1400px; margin: -30px auto 50px; padding: 0 20px; }
+        .search-box { width: 100%; padding: 18px 25px; background: var(--white); border: 1px solid var(--border); border-radius: 50px; font-size: 1.1rem; box-shadow: 0 10px 25px rgba(0,0,0,0.1); outline: none; box-sizing: border-box; }
+        .law-card { background: var(--white); border-radius: 20px; overflow: hidden; border: 1px solid var(--border); margin-top: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 1200px; }
+        th { background: var(--gold); color: white; padding: 20px; text-align: left; font-weight: 600; font-size: 0.9rem; }
+        td { padding: 15px 20px; border-bottom: 1px solid var(--border); font-size: 0.9rem; line-height: 1.5; }
+        tr:hover { background: #fdfaf0; }
+
+        .id-tag { background: #f0f0f0; color: var(--gold-dark); padding: 4px 10px; border-radius: 6px; font-weight: 600; font-size: 0.8rem; }
+        .cat-tag { background: var(--gold); color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; display: inline-block; }
+        .type-tag { border: 1px solid var(--gold); color: var(--gold-dark); padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; }
+        
+        .fine-range { color: #B45309; font-weight: 600; }
+        .jail-range { color: #DC2626; font-weight: 600; }
+        .desc { color: #6B7280; font-size: 0.8rem; font-weight: 300; }
+
+        .loading { text-align: center; padding: 50px; color: var(--gold); font-size: 1.2rem; }
+        footer { text-align: center; padding: 40px; color: #999; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <img src="lspd_logo.png" alt="LSPD Logo" class="logo-img" onerror="this.src='https://i.imgur.com/8QO9R4x.png'">
+    <h1>LSPD <span>CITY LAWS</span></h1>
+    <p style="color: #888;">THE FUN ROLEPLAY • JUSTICE SYSTEM</p>
+</header>
+
+<div class="container">
+    <input type="text" id="search" class="search-box" placeholder="🔎 ค้นหารหัส, ชื่อข้อหา, หรือหมวดหมู่...">
+    
+    <div class="law-card">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 8%;">รหัส</th>
+                        <th style="width: 12%;">Category</th>
+                        <th style="width: 18%;">Title (ชื่อข้อหา)</th>
+                        <th style="width: 10%;">Type</th>
+                        <th style="width: 15%;">ค่าปรับ (Min - Max)</th>
+                        <th style="width: 12%;">จำคุก (Min - Max)</th>
+                        <th style="width: 25%;">คำอธิบาย</th>
+                    </tr>
+                </thead>
+                <tbody id="lawBody">
+                    <tr><td colspan="7" class="loading">⏳ กำลังโหลดข้อมูลกฎหมาย...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<footer>&copy; 2026 The Fun Roleplay - Official Government Portal</footer>
+
+<script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwVRdX1eEoW1F_whBmvTvGCIBm2tbRMsctP_kGUDq-aJDGupq_53VE5qKCNGMZtupGmgQ/exec';
+
+    async function loadLaws() {
+        try {
+            const response = await fetch(API_URL);
+            const data = await response.json();
+            const tbody = document.getElementById('lawBody');
+            tbody.innerHTML = '';
+
+            data.forEach(item => {
+                // ดึงข้อมูลตามชื่อหัวข้อใหม่
+                const id = item['รหัส'] || '-';
+                const cat = item['Category'] || 'ทั่วไป';
+                const title = item['Title'] || '-';
+                const type = item['Type'] || '-';
+                const minFine = Number(item['Minimum Fine'] || 0).toLocaleString();
+                const maxFine = Number(item['Maximum Fine'] || 0).toLocaleString();
+                const minJail = item['Minimum Sentence'] || '0';
+                const maxJail = item['Maximum Sentence'] || '0';
+                const desc = item['คำอธิบายกฎหมาย'] || '-';
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span class="id-tag">${id}</span></td>
+                    <td><span class="cat-tag">${cat}</span></td>
+                    <td style="font-weight: 600;">${title}</td>
+                    <td><span class="type-tag">${type}</span></td>
+                    <td class="fine-range">$${minFine} - $${maxFine}</td>
+                    <td class="jail-range">${minJail} - ${maxJail} นาที</td>
+                    <td class="desc">${desc}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        } catch (e) {
+            document.getElementById('lawBody').innerHTML = '<tr><td colspan="7" class="loading" style="color:red">❌ การเชื่อมต่อล้มเหลว ตรวจสอบ URL API</td></tr>';
+        }
+    }
+
+    document.getElementById('search').addEventListener('input', function(e) {
+        const val = e.target.value.toLowerCase();
+        const rows = document.querySelectorAll('#lawBody tr');
+        rows.forEach(r => r.style.display = r.innerText.toLowerCase().includes(val) ? '' : 'none');
+    });
+
+    loadLaws();
+</script>
+</body>
+</html>
